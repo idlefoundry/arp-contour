@@ -144,12 +144,16 @@ these differences, each forced by "not one emitted event may differ from Ohr's":
   case through `Contour` (`NoteModule::process_at`, a `TimeMap` built from the case's
   tempo, the properties table, a record change as a fresh instance and `carry_from`), at
   every block size, comparing every event: frame, on or off, key, velocity, channel, parent
-  and the made note id. 36 cases, all equal. That commit is on Ohr's `arp-contour` branch.
-- **The same test against the wrapper**, with `contour.rs` rewritten over this crate: all
-  equal.
+  and the made note id. 36 cases, all equal. That is Ohr's commit `342c4c905` (branch
+  `arp-contour`, in the worktree `~/Code/DAW-v3-w-arp-contour`; local, not pushed).
+- **The same test against the wrapper**, with `contour.rs` rewritten over this crate at
+  `4757f57` (Ohr's commit `d60e19304`, the next on that branch): all equal.
 - **Ohr's own tests against the wrapper**: its 18 unit tests of the kernel, actions,
   records and mockup parity, and its device, bus, API and CLI arpeggiator tests, pass with
-  only names changed (results in Ohr's D-ARP-12).
+  only names changed: `cargo test -p daw-patch --lib contour` 21 passed (the 18, the golden
+  replay and two of the wrapper's own), `-p daw-patch --test all arpeggiator` 5,
+  `-p daw-bus --test all arpeggiator` 3, `-p daw-api --test all arpeggiator` 2,
+  `-p daw-cli --test all arpeggiator` 1 (Ohr's D-ARP-12 on that branch).
 - **Here**: the moved tests pass (`tests/all/kernel.rs`, `actions.rs`, `mockup.rs`: 600
   mockup cases).
 
@@ -198,3 +202,9 @@ What it covers is enforced by `golden::the_fixture_covers_every_shape_rate_and_f
 - Ohr has not adopted the crate: the wrapper is on a branch (`arp-contour`) for Ohr's
   maintainers. Until they merge it, a fix in Ohr's `contour.rs` must be made here too, and
   the golden fixture replayed against it.
+
+## 9. What the users pin (agent, 2026-11-12)
+
+Ohr's branch pins `4757f57`, the first commit. The commit after it changes only this file
+(Ohr's commit ids in decision 5, which did not exist until Ohr's commits were made), so the
+code and the fixture of the two are the same.
