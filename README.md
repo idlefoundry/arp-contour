@@ -201,4 +201,4 @@ because it replaces the global allocator to count what the kernel allocates (not
 
 ## Licence
 
-Dual-licensed under `MIT OR Apache-2.0`. See `LICENSE-MIT`, `LICENSE-APACHE`, and `TRADEMARKS.md`.
+Licensed under `Apache-2.0`. See `LICENSE` and `TRADEMARKS.md`.
