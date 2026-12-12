@@ -149,8 +149,12 @@ struct Clock {
 }
 
 impl Clock {
+    fn beats_at(&self, n: i64) -> f64 {
+        self.base + (n - self.base_n) as f64 * self.per_frame
+    }
+
     fn beats(&self) -> f64 {
-        self.base + (self.n - self.base_n) as f64 * self.per_frame
+        self.beats_at(self.n)
     }
 }
 
@@ -414,17 +418,7 @@ impl Arp {
         (bpm.is_finite() && bpm > 0.0).then(|| bpm / 60.0 / f64::from(self.sample_rate.max(1.0)))
     }
 
-    fn frame<I>(
-        &mut self,
-        tempo: &impl Tempo,
-        frame: i64,
-        input: &mut Peekable<I>,
-        s: &Settings,
-        out: &mut impl FnMut(Played),
-    ) where
-        I: Iterator,
-        I::Item: Borrow<KeyEvent>,
-    {
+    fn read_tempo(&mut self, frame: i64, tempo: &impl Tempo) {
         let step = TEMPO_CELL as i64;
         let cell = frame.div_euclid(step);
         if self.run.clock.cell != Some(cell) {
@@ -438,6 +432,18 @@ impl Arp {
                 c.per_frame = per;
             }
         }
+    }
+
+    fn frame<I>(
+        &mut self,
+        frame: i64,
+        input: &mut Peekable<I>,
+        s: &Settings,
+        out: &mut impl FnMut(Played),
+    ) where
+        I: Iterator,
+        I::Item: Borrow<KeyEvent>,
+    {
         let mut beat = self.run.clock.beats();
         let mut after = self.run.clock.prev;
         // At one frame: ends, then the keys, then the step (which sees them).
@@ -467,6 +473,44 @@ impl Arp {
         }
         self.run.clock.prev = beat;
         self.run.clock.n += 1;
+    }
+
+    /// Within one tempo cell, advance just the clock if no frame can do other work.
+    fn skip_quiet<I>(&mut self, start: i64, end: i64, input: &mut Peekable<I>, s: &Settings) -> bool
+    where
+        I: Iterator,
+        I::Item: Borrow<KeyEvent>,
+    {
+        let c = &self.run.clock;
+        let frames = end - start;
+        let last = c.beats_at(c.n + frames - 1);
+        // Check ends before looking at a lazy input iterator, just as frame does.
+        if !last.is_finite()
+            || self.run.pending.iter().any(|o| o.beat - EPS <= last)
+            || input.peek().is_some_and(|e| e.borrow().frame < end)
+        {
+            return false;
+        }
+        if !self.run.keys.is_empty() {
+            self.rebuild(s.octaves);
+            let c = &self.run.clock;
+            // Within one straight grid interval, crossing considers the same three
+            // step starts at every frame. With a non-decreasing clock, checking the
+            // whole interval therefore catches even a swung step in its interior.
+            // After a restart prev is exactly zero, so check for rounding back too.
+            let step = s.step_beats();
+            if c.beats() < c.prev
+                || (c.prev / step).floor() != (last / step).floor()
+                || View::new(s, &self.records, &self.pool)
+                    .crossing(c.prev, last)
+                    .is_some()
+            {
+                return false;
+            }
+        }
+        self.run.clock.prev = last;
+        self.run.clock.n += frames;
+        true
     }
 
     fn publish(&mut self, s: &Settings) {
@@ -525,8 +569,17 @@ impl Arp {
             }
         }
         let mut input = input.into_iter().peekable();
-        for frame in from..to {
-            self.frame(tempo, frame, &mut input, s, out);
+        let cell = TEMPO_CELL as i64;
+        let mut start = from;
+        while start < to {
+            let end = start.saturating_add(cell - start.rem_euclid(cell)).min(to);
+            self.read_tempo(start, tempo);
+            if end - start == 1 || !self.skip_quiet(start, end, &mut input, s) {
+                for frame in start..end {
+                    self.frame(frame, &mut input, s, out);
+                }
+            }
+            start = end;
         }
         // Keys at or past `to` are not this span's; the caller gives each frame's once.
         self.publish(s);

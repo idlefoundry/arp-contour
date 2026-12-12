@@ -5,6 +5,7 @@
 #![allow(clippy::field_reassign_with_default)]
 
 mod actions;
+mod blocks;
 mod golden;
 mod host;
 mod kernel;
