@@ -530,3 +530,27 @@ fn cell_interiors_keep_the_swung_step_note_ends_and_same_frame_order() {
         );
     }
 }
+
+#[test]
+fn a_lazy_key_iterator_sees_the_end_due_on_the_first_frame() {
+    let mut arp = Arp::new(1024.0);
+    let s = settings(&[("gate", "50")]);
+    let press = key(0, true, 60, 0.8, 1);
+    arp.process(0, 64, &Constant(120.0), [press], &s, &mut |_| {});
+
+    let order = std::cell::RefCell::new(Vec::new());
+    let tempo = |frame| {
+        assert_eq!(frame, 64);
+        order.borrow_mut().push("tempo");
+        Some(120.0)
+    };
+    let input = std::iter::once_with(|| {
+        order.borrow_mut().push("key");
+        key(64, false, 60, 0.0, 1)
+    });
+    arp.process(64, 96, &tempo, input, &s, &mut |e| {
+        assert_eq!((e.frame, e.on), (64, false));
+        order.borrow_mut().push("end");
+    });
+    assert_eq!(order.into_inner(), ["tempo", "end", "key"]);
+}

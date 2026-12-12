@@ -212,10 +212,10 @@ code and the fixture of the two are the same.
 ## 10. Advance the clock over quiet frames (agent, 2026-12-12)
 
 A tempo cell lasts 32 frames. While a chord sounds, the old loop looked for a step and
-scanned pending ends at every frame. Most cells contain neither. Process the first
-frame of each cell or part-cell normally. This preserves the tempo read, any change of
-chord and the order of ends, keys and attacks. Leave the rest to the same frame loop
-if another key arrives, any end can fall due, or a step might start.
+scanned pending ends at every frame. Most cells contain neither. Read the tempo on
+entry to the cell and check for pending ends before looking at the input iterator.
+Keep the original frame loop for a single frame, any key or end in the span, or a
+possible step. That preserves the order of ends, keys and attacks.
 
 With the same straight grid index throughout, `View::crossing` checks the same three
 candidates throughout. A single check from the previous beat to the last therefore
@@ -226,7 +226,7 @@ every call so changes of settings and records need no cache invalidation.
 - `kernel::cell_interiors_keep_the_swung_step_note_ends_and_same_frame_order` checks
   split cells, negative frames, both limits of frame numbering and coincident events.
   Dropping the crossing check lost the note at frame 197. Ignoring pending ends moved
-  the first end from 69 to 96.
+  the first end from 69 to 128.
 - `blocks::changing_controls_and_bursts_match_one_frame_at_a_time` compares the notes,
   velocity bits, tempo reads, sequence, held ids and refusals at 44.1 and 48 kHz.
   The same inputs through separate release builds of `0343b28` and this kernel gave
