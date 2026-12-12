@@ -475,3 +475,58 @@ fn the_live_state_reports_the_keys_and_the_step() {
     // Before anything is processed: nothing.
     assert_eq!(Arp::new(SR).sequence(), Sequence::default());
 }
+
+#[test]
+fn cell_interiors_keep_the_swung_step_note_ends_and_same_frame_order() {
+    // At 1024 Hz the straight grid is 128 frames. Step 1 falls 64 frames late,
+    // inside one grid interval. Its end, two key changes and step 2 coincide.
+    let s = settings(&[
+        ("gate", "50"),
+        ("swing", "50"),
+        ("octaves", "1"),
+        ("auto_steps", "off"),
+    ]);
+    for origin in [i64::MIN, -160, i64::MAX - 511] {
+        let keys = [
+            key(origin + 5, true, 60, 0.75, 1),
+            key(origin + 261, false, 60, 0.0, 1),
+            key(origin + 261, true, 67, 0.5, 2),
+            key(origin + 279, false, 67, 0.0, 2),
+        ];
+        let mut arp = Arp::new(1024.0);
+        let mut notes = Vec::new();
+        let reads = std::cell::RefCell::new(Vec::new());
+        let tempo = |frame| {
+            reads.borrow_mut().push(frame);
+            Some(120.0)
+        };
+        // Split the first cell and the cell with the swung step. The last call can
+        // end at i64::MAX, one frame short of the next cell.
+        let mut start = origin;
+        for end in [3, 193, 219, 511] {
+            let to = origin + end;
+            let input = keys.iter().filter(|e| (start..to).contains(&e.frame));
+            let refused = arp.process(start, to, &tempo, input, &s, &mut |e| {
+                notes.push((e.frame - origin, e.on, e.key, e.serial));
+            });
+            assert_eq!(refused, 0);
+            start = to;
+        }
+        assert_eq!(
+            notes,
+            [
+                (5, true, 60, 1),
+                (69, false, 60, 1),
+                (197, true, 60, 2),
+                (261, false, 60, 2),
+                (261, true, 67, 3),
+                (325, false, 67, 3),
+            ]
+        );
+        assert!(!arp.sequence().running);
+        assert_eq!(
+            reads.into_inner(),
+            (0..16).map(|i| origin + i * 32).collect::<Vec<_>>()
+        );
+    }
+}
