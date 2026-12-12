@@ -149,8 +149,12 @@ struct Clock {
 }
 
 impl Clock {
+    fn beats_at(&self, n: i64) -> f64 {
+        self.base + (n - self.base_n) as f64 * self.per_frame
+    }
+
     fn beats(&self) -> f64 {
-        self.base + (self.n - self.base_n) as f64 * self.per_frame
+        self.beats_at(self.n)
     }
 }
 
@@ -469,6 +473,34 @@ impl Arp {
         self.run.clock.n += 1;
     }
 
+    /// The first frame has read the tempo, taken the keys and rebuilt the pool if
+    /// needed. Can the clock alone advance over the remaining key-free frames?
+    fn skip_quiet(&mut self, frames: i64, s: &Settings) -> bool {
+        let c = &mut self.run.clock;
+        let last = c.beats_at(c.n + frames - 1);
+        if !last.is_finite() || self.run.pending.iter().any(|o| o.beat - EPS <= last) {
+            return false;
+        }
+        if !self.run.keys.is_empty() {
+            // Within one straight grid interval, crossing considers the same three
+            // step starts at every frame. With a non-decreasing clock, checking the
+            // whole interval therefore catches even a swung step in its interior.
+            // After a restart prev is exactly zero, so check for rounding back too.
+            let step = s.step_beats();
+            if c.beats() < c.prev
+                || (c.prev / step).floor() != (last / step).floor()
+                || View::new(s, &self.records, &self.pool)
+                    .crossing(c.prev, last)
+                    .is_some()
+            {
+                return false;
+            }
+        }
+        c.prev = last;
+        c.n += frames;
+        true
+    }
+
     fn publish(&mut self, s: &Settings) {
         let mut keys = KeySet::default();
         let mut down = KeySet::default();
@@ -525,8 +557,23 @@ impl Arp {
             }
         }
         let mut input = input.into_iter().peekable();
-        for frame in from..to {
-            self.frame(tempo, frame, &mut input, s, out);
+        let cell = TEMPO_CELL as i64;
+        let mut start = from;
+        while start < to {
+            let end = start.saturating_add(cell - start.rem_euclid(cell)).min(to);
+            // Keep the first frame in order, including the tempo read and the
+            // iterator's first look at the next key. Never jump into the next cell.
+            self.frame(tempo, start, &mut input, s, out);
+            let rest = start + 1;
+            let skipped = rest < end
+                && input.peek().is_none_or(|e| e.borrow().frame >= end)
+                && self.skip_quiet(end - rest, s);
+            if !skipped {
+                for frame in rest..end {
+                    self.frame(tempo, frame, &mut input, s, out);
+                }
+            }
+            start = end;
         }
         // Keys at or past `to` are not this span's; the caller gives each frame's once.
         self.publish(s);

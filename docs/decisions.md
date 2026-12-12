@@ -10,8 +10,8 @@ pin at a commit; Ohr's device becomes a thin wrapper", with sequences starting a
 note, as Ohr's do. Relayed to the implementing agent in its brief on 2026-11-12; the agent
 did not hear it from the owner directly.
 
-So: this repository, one library crate, no run-time dependencies, GPL-3.0-or-later. Ohr and
-Olifant each depend on it by git at one commit.
+Ohr and Olifant each pin this one library crate by git at one commit. It has no run-time
+dependencies. The licence later changed to Apache-2.0 at `0343b28`.
 
 ## 2. Where the code was cut from (agent, 2026-11-12)
 
@@ -145,7 +145,7 @@ these differences, each forced by "not one emitted event may differ from Ohr's":
   tempo, the properties table, a record change as a fresh instance and `carry_from`), at
   every block size, comparing every event: frame, on or off, key, velocity, channel, parent
   and the made note id. 36 cases, all equal. That is Ohr's commit `342c4c905` (branch
-  `arp-contour`, in the worktree `~/Code/DAW-v3-w-arp-contour`; local, not pushed).
+  `arp-contour`, local and unpublished).
 - **The same test against the wrapper**, with `contour.rs` rewritten over this crate at
   `4757f57` (Ohr's commit `d60e19304`, the next on that branch): all equal.
 - **Ohr's own tests against the wrapper**: its 18 unit tests of the kernel, actions,
@@ -208,3 +208,38 @@ What it covers is enforced by `golden::the_fixture_covers_every_shape_rate_and_f
 Ohr's branch pins `4757f57`, the first commit. The commit after it changes only this file
 (Ohr's commit ids in decision 5, which did not exist until Ohr's commits were made), so the
 code and the fixture of the two are the same.
+
+## 10. Advance the clock over quiet frames (agent, 2026-12-12)
+
+A tempo cell lasts 32 frames. While a chord sounds, the old loop looked for a step and
+scanned pending ends at every frame. Most cells contain neither. Process the first
+frame of each cell or part-cell normally. This preserves the tempo read, any change of
+chord and the order of ends, keys and attacks. Leave the rest to the same frame loop
+if another key arrives, any end can fall due, or a step might start.
+
+With the same straight grid index throughout, `View::crossing` checks the same three
+candidates throughout. A single check from the previous beat to the last therefore
+also finds a delayed step inside the span. Compute that last beat from the clock's
+original base and frame count, with the same rounding as a single frame. Recheck on
+every call so changes of settings and records need no cache invalidation.
+
+- `kernel::cell_interiors_keep_the_swung_step_note_ends_and_same_frame_order` checks
+  split cells, negative frames, both limits of frame numbering and coincident events.
+  Dropping the crossing check lost the note at frame 197. Ignoring pending ends moved
+  the first end from 69 to 96.
+- `blocks::changing_controls_and_bursts_match_one_frame_at_a_time` compares the notes,
+  velocity bits, tempo reads, sequence, held ids and refusals at 44.1 and 48 kHz.
+  The same inputs through separate release builds of `0343b28` and this kernel gave
+  identical traces (4,273 events, 6,298 tempo reads and 1,024 block snapshots).
+  Raising the tempo conversion by 1 % moved the first differing end from 958 to 955.
+- `tests/no_alloc.rs` covers the new path. Inserting an allocation and free into
+  the skip made its counter fail. No fixture or stored format changed.
+
+For timing, build `examples/process.rs` with `cargo build --release --example process`.
+Use the same example in each revision and a clean target directory for each build.
+Run one process per measurement with `continuous` or `paced`, the rate in Hz and the
+block size in frames. The first mode times 8,388,608 frames back to back. The second
+sleeps to absolute deadlines for two seconds and sums callback work including input
+selection and reading the sequence. Late completions include scheduler delay.
+Neither measures an audio driver or a host. A cell with a key on every frame still
+takes the frame loop.
