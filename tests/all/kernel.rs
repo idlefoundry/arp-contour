@@ -1,5 +1,4 @@
-//! The kernel, as Ohr tested it in `library/contour.rs`: the same cases, a constant tempo
-//! standing in for the song's tempo map.
+//! Playback tests for note order, timing and changes to the held chord.
 use super::*;
 use arp_contour::{Point, Sequence, StepKind, Tempo, preset_points};
 

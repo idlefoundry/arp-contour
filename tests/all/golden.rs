@@ -1,6 +1,5 @@
-//! The golden fixture (`fixtures/golden/*.json`, format in the README): what the kernel
-//! plays for a set of cases, committed, so that Ohr's wrapper and Olifant replay the same
-//! cases and prove they play the same notes.
+//! The golden fixture (`fixtures/golden/*.json`, format in the README) gives hosts
+//! the inputs and expected note events for each playback case.
 //!
 //! Two tests. One replays every committed case from its JSON alone, at each of its block
 //! sizes, as another crate would. The other holds the cases' definitions and checks that
@@ -50,8 +49,8 @@ struct Outcome {
 
 /// Plays a case in blocks of `block` frames. A block never spans a change: it ends at the
 /// change's frame, and the change applies before that frame is processed. `carry` makes a
-/// fresh kernel for a change of records and carries the running state into it (as Ohr's
-/// prepared edit does) instead of swapping the records in place.
+/// fresh kernel for a change of records and transfers the running state to it
+/// instead of swapping the records in place.
 fn run(case: &Case, block: i64, carry: bool) -> Outcome {
     let mut m = Arp::new(case.sample_rate);
     drop(m.swap_records(Box::new(case.records.clone())));
@@ -144,7 +143,7 @@ fn settings_json(s: &Settings) -> String {
     )
 }
 
-/// The records as an object of Ohr's stored keys, a key a line.
+/// Serialise the stored records as a JSON object with one key per line.
 fn records_json(r: &Records, indent: &str) -> String {
     let mut t = Table::new();
     write(r, &mut t);

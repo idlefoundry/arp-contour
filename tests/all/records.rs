@@ -36,7 +36,7 @@ fn records_round_trip_and_strict_validation_refuses_bad_rows() {
 }
 
 #[test]
-fn the_stored_keys_are_ohrs() {
+fn stored_record_keys_and_values_are_stable() {
     let mut t = Table::new();
     write(&sample(), &mut t);
     let keys: Vec<&str> = t.keys().map(String::as_str).collect();

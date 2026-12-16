@@ -205,7 +205,7 @@ fn the_settings_round_trip_through_the_parameter_values() {
     for s in all {
         assert_eq!(Settings::from_params(&s.to_params()), s);
     }
-    // The defaults are Ohr's device's.
+    // Check the initial parameter values independently of the round trip.
     let d = Settings::default();
     assert_eq!((SHAPES[d.shape as usize], RATES[d.rate]), ("up", "16"));
     assert_eq!((d.steps, d.auto_steps, d.octaves), (8, true, 2));

@@ -1,5 +1,4 @@
-//! Ohr's arpeggiator, as one crate that Ohr (its `note.contour` kernel) and Olifant (the
-//! synth plug-in) both run, so the two play the same notes.
+//! A MIDI arpeggiator with step patterns and drawn pitch and velocity contours.
 //!
 //! The held chord, repeated over octaves, is a sorted pool of tones. Each step of a loop of
 //! `1..=64` steps picks one tone: by an algorithmic order (with rests and ties skipping or

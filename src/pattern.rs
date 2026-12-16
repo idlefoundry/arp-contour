@@ -1,8 +1,7 @@
 //! The pattern: what each step of the loop plays, for a chord and a set of records.
 //!
-//! [`Settings`] are the parameters, [`Pool`] the held chord across octaves, and [`View`] the
-//! pattern as the owner's mockup computes it. The kernel (audio thread) and the one-shot
-//! actions (off it) both read a [`View`], so an edit and the sound agree on what a step plays.
+//! [`Settings`] holds the parameters and [`Pool`] the held chord across octaves.
+//! The audio kernel and the editor both use [`View`] to determine what each step plays.
 
 use crate::records::Records;
 
@@ -66,8 +65,7 @@ pub const PRESETS: [(&str, &[(f64, f64)]); 5] = [
     ),
 ];
 
-// Kernel parameter indexes (the order of Ohr's `note.contour` in its parts.toml), for
-// [`Settings::from_params`].
+// Stable parameter order for Settings::from_params and Settings::to_params.
 pub const P_SHAPE: usize = 0;
 pub const P_RATE: usize = 1;
 pub const P_STEPS: usize = 2;
@@ -139,8 +137,8 @@ pub struct Settings {
     pub velocity_reverse: bool,
 }
 
-/// The defaults of Ohr's Arpeggiator: up, sixteenths, an automatic length (eight steps when
-/// it is not), two octaves, a gate of 65 %, no swing, rests and ties skipping, no hold.
+/// Ascending sixteenth notes over two octaves, automatic length (eight steps in manual
+/// mode), 65 % gate, no swing, rests and ties skipping, and hold off.
 impl Default for Settings {
     fn default() -> Self {
         Settings {
