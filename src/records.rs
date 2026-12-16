@@ -1,9 +1,8 @@
 //! The records: the drawn contours, the per-step pitch edits and the rests and ties.
 //!
-//! Stored two ways. As key and scalar pairs with exactly the keys Ohr keeps in a node's
-//! properties ([`Records::parse`], [`Records::validate`], [`Records::write`]), and as a
-//! compact versioned block of bytes for a plug-in's state ([`Records::to_bytes`],
-//! [`Records::from_bytes`]).
+//! Use [`Records::write`], [`Records::parse`] and [`Records::validate`] for key and
+//! scalar pairs. For compact, versioned plug-in state, use [`Records::to_bytes`] and
+//! [`Records::from_bytes`].
 
 use crate::pattern::{MAX_POINTS, MAX_STEPS, Point, StepKind, preset_points, sort_points};
 
@@ -32,10 +31,9 @@ impl Default for Records {
     }
 }
 
-/// The record families, stored as keyed scalar fields (Ohr's document keeps a node's
-/// properties scalar): `pitch_point.<id>.x`, `pitch_point.<id>.y`,
-/// `velocity_point.<id>.x|y`, `pitch_edit.<step>`, `step_state.<step>`. One record, one
-/// set of keys: edits of different records touch different fields.
+/// Each record has its own scalar fields, so edits to different records touch
+/// separate keys. The families are `pitch_point.<id>.x`, `pitch_point.<id>.y`,
+/// `velocity_point.<id>.x|y`, `pitch_edit.<step>`, `step_state.<step>`.
 const PITCH_POINT: &str = "pitch_point.";
 const VELOCITY_POINT: &str = "velocity_point.";
 const PITCH_EDIT: &str = "pitch_edit.";
@@ -224,8 +222,7 @@ impl Records {
             .count()
     }
 
-    /// Replaces the drawn pitch contour with a named preset, as Ohr's
-    /// `arpeggiator.pitch_preset` does: its points, its name, and no longer "edited".
+    /// Loads the named preset's pitch points, stores its name and clears `pitch_edited`.
     pub fn set_pitch_preset(&mut self, name: &str) -> Result<(), String> {
         self.pitch_points = preset_points(name).ok_or_else(|| format!("no preset `{name}`"))?;
         self.pitch_preset = name.into();

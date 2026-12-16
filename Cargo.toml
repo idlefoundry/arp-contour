@@ -1,6 +1,6 @@
 [package]
 name = "arp-contour"
-description = "Ohr's arpeggiator: the held chord across octaves as a pattern of steps, shared by Ohr and Olifant"
+description = "A MIDI arpeggiator with step patterns, drawn pitch and velocity contours, and swing"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.97"

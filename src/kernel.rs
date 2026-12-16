@@ -128,8 +128,8 @@ struct Off {
     event: Played,
 }
 
-/// The order of ends due at the same beat: Ohr's order of note ids, which are the top 32
-/// bits of the source key's id, then the producer and branch (the tag), then the serial.
+/// Sort simultaneous note ends by the high 32 bits of the source key's id, then by
+/// the host tag and finally by the note serial.
 fn end_order(e: &Played) -> (u32, u64, u64) {
     ((e.source >> 96) as u32, e.tag, e.serial)
 }
@@ -233,8 +233,8 @@ impl Arp {
         self.serial_limit = limit;
     }
 
-    /// The stamp on the notes started from now on ([`Played::tag`]). Ohr's is its note
-    /// namespace, producer and branch; a host with no use for one leaves it 0.
+    /// Stamps new notes with [`Played::tag`]. Each note keeps its tag until it ends.
+    /// Hosts that do not need to distinguish note sources can leave the tag at zero.
     pub fn set_tag(&mut self, tag: u64) {
         self.tag = tag;
     }

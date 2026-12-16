@@ -171,8 +171,7 @@ pub enum PointEdit {
 /// [`VELOCITY_MIN_Y`](crate::VELOCITY_MIN_Y). Returns the new point's id for an add. On an
 /// error nothing has changed.
 ///
-/// An edit of the pitch contour also makes it "edited" (`Records::pitch_edited`); that is
-/// the caller's to set, as Ohr's command does.
+/// After a successful pitch contour edit, the caller sets [`Records::pitch_edited`] to true.
 pub fn edit_points(
     points: &mut Vec<Point>,
     edit: PointEdit,

@@ -34,8 +34,7 @@ fn key(frame: i64, on: bool, key: u8, velocity: f32, id: u128) -> KeyEvent {
     }
 }
 
-/// The parameter values for `set`, by the names and stored values of Ohr's Arpeggiator
-/// (choices by name, `on` and `off`, plain numbers), over its defaults.
+/// Override the defaults with named choices, `on` or `off`, and numeric values.
 fn params(set: &[(&str, &str)]) -> Vec<f32> {
     let mut p = Settings::default().to_params().to_vec();
     let choice = |v: &str, names: &[&str]| names.iter().position(|n| *n == v).unwrap() as f32;
@@ -73,7 +72,7 @@ enum Stored {
     Text(String),
 }
 
-/// A store as Ohr's is: keys in order, each once.
+/// Test store with unique keys in sorted order.
 type Table = std::collections::BTreeMap<String, Stored>;
 
 fn write(r: &Records, t: &mut Table) {

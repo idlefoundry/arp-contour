@@ -1,7 +1,7 @@
 # arp-contour
 
-Ohr's arpeggiator as a small Rust crate of its own, so that everything that plays it runs
-the same code and plays the same notes.
+`arp-contour` is a Rust MIDI arpeggiator for synths, plug-ins and sequencers.
+It turns key presses and releases into a stream of sample-timed note events.
 
 The held chord, repeated over octaves, is a sorted pool of tones. Each step of a loop of 1
 to 64 steps picks one tone: by an algorithmic order (up, down, up and down, converge,
@@ -12,28 +12,22 @@ its own clock, which needs only the tempo.
 
 No run-time dependencies. Nothing the audio thread calls allocates.
 
-## Who uses it
+## Using the crate
 
-- **Ohr** (the DAW): its `note.contour` kernel, the Arpeggiator device, is a thin wrapper
-  over this crate (`crates/daw-patch/src/library/contour.rs`), and its
-  `arpeggiator.*` commands apply this crate's edit rules.
-- **Olifant** (the synth plug-in): its arpeggiator.
-
-Both pin one commit:
+Pin a Git revision to keep playback consistent across hosts and releases.
 
 ```toml
 arp-contour = { git = "https://github.com/idlefoundry/arp-contour.git", rev = "<commit>" }
 ```
 
-Behaviour here is shared behaviour. A change that alters a single note changes both, so it
-is made on purpose, recorded in `docs/decisions.md`, and shows as a diff of the golden
-fixture.
+The [design notes](docs/decisions.md) explain the timing and storage rules.
+The golden fixture records the exact note events for each test case.
 
 ## What is in it
 
 | | |
 |---|---|
-| `Settings` | The parameters: shape, rate, steps, automatic length, octaves, gate, swing, rests and ties skipping or waiting, hold, invert and reverse for pitch and for velocity. `Settings::from_params` reads Ohr's kernel values; `Settings::default()` is Ohr's device. |
+| `Settings` | The parameters: shape, rate, steps, automatic length, octaves, gate, swing, rests and ties skipping or waiting, hold, invert and reverse for pitch and for velocity. `Settings::from_params` reads an ordered slice of parameter values. `Settings::default()` starts with ascending sixteenth notes over two octaves. |
 | `Records` | The durable records: the drawn pitch contour and its preset, the velocity contour, per-step pitch edits, per-step rests and ties. |
 | `Arp` | The kernel. `KeyEvent`s in, `Played` notes out, one call a block. |
 | `View`, `Pool` | The pattern itself (what step `i` plays for a chord), for an editor's drawing. |
@@ -77,8 +71,8 @@ frame += n;
 
 ## The records, stored
 
-As key and scalar pairs, with exactly the keys Ohr keeps in a node's properties
-(`Records::parse` lenient, `Records::validate` strict, `Records::write`):
+`Records::write` emits key and scalar pairs. Use `Records::parse` for lenient loading
+or `Records::validate` to reject invalid input.
 
 | Key | Value |
 |---|---|
@@ -95,10 +89,10 @@ shows them. And as bytes, versioned, for a plug-in's state (`Records::to_bytes`,
 
 ## The golden fixture
 
-`fixtures/golden/*.json` is what the kernel plays for a set of cases. Ohr's wrapper and
-Olifant each replay every case through their own code and compare the events, which is how
-they prove they play the same notes. With the `golden` feature the crate carries the text,
-so a pinned commit brings its own fixture:
+Each file in `fixtures/golden/` pairs a sequence of inputs with the expected note
+events. Replay the cases through your host to check timing, velocity and event order.
+Enable the `golden` feature in tests to use the fixtures from the same revision as
+the kernel.
 
 ```toml
 [dev-dependencies]
@@ -167,16 +161,20 @@ cargo test
 git diff fixtures/golden    # read every changed event before committing
 ```
 
-The first command writes the files and `src/golden.rs`; the second checks them. Then both
-users move their pinned commit and replay.
+The first command writes the files and `src/golden.rs`. The second checks them.
+When updating a pinned revision, replay its cases through the host as well.
 
-`fixtures/mockup/arpeggiator-mockup.json` is something else: the owner's mockup's own
-functions, run in Node, against which the pattern logic was ported (600 cases). It is
-regenerated in Ohr's repository, where the mockup lives:
+### Pattern reference
+
+`fixtures/mockup/arpeggiator-mockup.json` contains 600 cases from a JavaScript
+reference implementation. The Rust tests read the committed JSON directly.
+Regeneration requires Node.js and an external HTML file defining the functions
+listed in `fixtures/mockup/arpeggiator-mockup.mjs`. Use only trusted input because
+the script executes functions from that file.
 
 ```sh
-node fixtures/mockup/arpeggiator-mockup.mjs <Ohr>/docs/mockups/arpeggiator/source.html \
-  > fixtures/mockup/arpeggiator-mockup.json
+node fixtures/mockup/arpeggiator-mockup.mjs path/to/reference.html > cases.json
+ARP_MOCKUP_CASES=cases.json cargo test --test all mockup::
 ```
 
 ## Checks
@@ -190,14 +188,11 @@ cargo test
 Integration tests are modules of `tests/all/`. `tests/no_alloc.rs` is a binary of its own
 because it replaces the global allocator to count what the kernel allocates (nothing).
 
-## Rules
+## Compatibility
 
-- Stored keys, the bytes format's version 1, the shape and rate names and the parameter
-  order of `Settings::from_params` are forever: projects and plug-in states hold them. New
-  things are added at the end.
-- `docs/decisions.md` records where the code came from and every decision since. Read it
-  before changing anything.
-- British spelling in prose and comments.
+Saved projects and plug-in states depend on the record keys, version 1 of the byte
+format, the shape and rate names and the parameter order in `Settings::from_params`.
+Keep existing entries stable and append new ones.
 
 ## Licence
 

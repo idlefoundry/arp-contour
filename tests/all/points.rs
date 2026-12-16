@@ -1,4 +1,4 @@
-//! The keyed point edits, as Ohr's `arpeggiator.pitch_point` and `velocity_point` make them.
+//! Point edits for the pitch and velocity contours.
 use arp_contour::{
     MAX_POINTS, PITCH_MIN_Y, POINT_GAP, Point, PointEdit, VELOCITY_MIN_Y, edit_points,
     preset_points,

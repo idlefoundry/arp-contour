@@ -1,8 +1,6 @@
-// The arpeggiator mockup's own pattern functions (docs/mockups/arpeggiator/source.html),
-// extracted verbatim and run headless, for daw-patch's parity test (library::contour,
-// mockup_parity). Regenerate from the repository root:
-//   node crates/daw-patch/tests/fixtures/arpeggiator-mockup.mjs \
-//     docs/mockups/arpeggiator/source.html > crates/daw-patch/tests/fixtures/arpeggiator-mockup.json
+// Run the reference pattern functions from a trusted HTML file for the Rust parity test.
+// From the repository root, with the external reference implementation:
+//   node fixtures/mockup/arpeggiator-mockup.mjs path/to/reference.html > cases.json
 // `--full` (after the path) gives 3600 cases (three chords, one and two octaves) instead of
 // the committed 600; ARP_MOCKUP_CASES=<file> points the test at such a file.
 import { readFileSync } from "node:fs";

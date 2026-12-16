@@ -1,5 +1,5 @@
-//! The mockup's own functions (Ohr's `docs/mockups/arpeggiator/source.html`), run in Node by
-//! `fixtures/mockup/arpeggiator-mockup.mjs`, against this port.
+//! Compare the Rust pattern and edit results with the JavaScript reference cases
+//! produced by `fixtures/mockup/arpeggiator-mockup.mjs`.
 use arp_contour::*;
 
 fn check(path: &str) -> usize {
